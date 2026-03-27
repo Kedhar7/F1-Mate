@@ -26,6 +26,10 @@ class LiveTimingRepository {
     final params = <String, dynamic>{'session_key': sessionKey};
     if (lastDate != null) {
       params['date>'] = lastDate;
+    } else {
+      // On first fetch, only get recent positions to avoid huge payload
+      final oneHourAgo = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+      params['date>'] = oneHourAgo.toIso8601String();
     }
     final response = await _dio.get('/position', queryParameters: params);
     final data = response.data as List<dynamic>;
@@ -35,9 +39,13 @@ class LiveTimingRepository {
   }
 
   Future<List<LiveInterval>> getIntervals(int sessionKey) async {
+    final oneHourAgo = DateTime.now().toUtc().subtract(const Duration(hours: 1));
     final response = await _dio.get(
       '/intervals',
-      queryParameters: {'session_key': sessionKey},
+      queryParameters: {
+        'session_key': sessionKey,
+        'date>': oneHourAgo.toIso8601String(),
+      },
     );
     final data = response.data as List<dynamic>;
     return data
@@ -50,6 +58,9 @@ class LiveTimingRepository {
     if (driverNumber != null) {
       params['driver_number'] = driverNumber;
     }
+    // Only get recent laps
+    final oneHourAgo = DateTime.now().toUtc().subtract(const Duration(hours: 1));
+    params['date_start>'] = oneHourAgo.toIso8601String();
     final response = await _dio.get('/laps', queryParameters: params);
     final data = response.data as List<dynamic>;
     return data

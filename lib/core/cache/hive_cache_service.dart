@@ -36,8 +36,13 @@ class HiveCacheService {
   }
 
   Box<String> get _safeBox {
+    // Try to grab the already-opened box if our local reference is null
     if (_box == null || !_box!.isOpen) {
-      throw const CacheException(message: 'Cache box is not initialized.');
+      if (Hive.isBoxOpen(_boxName)) {
+        _box = Hive.box<String>(_boxName);
+      } else {
+        throw const CacheException(message: 'Cache box is not initialized.');
+      }
     }
     return _box!;
   }
@@ -50,8 +55,8 @@ class HiveCacheService {
         expiry: DateTime.now().add(ttl),
       );
       await _safeBox.put(key, jsonEncode(entry.toJson()));
-    } catch (e) {
-      throw CacheException(message: 'Failed to write cache: $e');
+    } catch (_) {
+      // Silently fail — cache is optional, API data still works
     }
   }
 
@@ -68,8 +73,9 @@ class HiveCacheService {
       }
 
       return jsonDecode(entry.data);
-    } catch (e) {
-      throw CacheException(message: 'Failed to read cache: $e');
+    } catch (_) {
+      // Gracefully return null if cache read fails
+      return null;
     }
   }
 

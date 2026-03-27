@@ -33,7 +33,7 @@ class NextRaceCard extends ConsumerWidget {
             : '';
 
         return F1Card(
-          onTap: () => context.go('/schedule/${race.round}'),
+          onTap: () => context.go('/schedule'),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
